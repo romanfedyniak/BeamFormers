@@ -1,6 +1,5 @@
 package com.beamformers.former;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -44,12 +43,17 @@ public final class PathWatcher implements IWorldEventListener {
     private final Map<World, Long2ObjectMap<Set<Watcher>>> byColorSource = new WeakHashMap<>();
     private final Map<World, Long2ObjectMap<Set<Watcher>>> byChunk = new WeakHashMap<>();
     private final Map<Watcher, Watch> watches = new HashMap<>();
+    // What block updates read, from any thread (Takt ticks regions on several): copies made under the lock after
+    // every change, never changed afterwards.
+    private volatile Map<World, Long2ObjectMap<Watcher[]>> blockView = new HashMap<>();
+    private volatile Map<World, Long2ObjectMap<Watcher[]>> colorView = new HashMap<>();
+    private volatile Map<World, Long2ObjectMap<Watcher[]>> chunkView = new HashMap<>();
 
     private PathWatcher() {}
 
-    public void watch(Watcher watcher, World world, Collection<BlockPos> blocks, BlockPos colorSource,
+    public synchronized void watch(Watcher watcher, World world, Collection<BlockPos> blocks, BlockPos colorSource,
             Collection<ChunkPos> chunks) {
-        this.unwatch(watcher);
+        this.unwatchQuietly(watcher);
         final long[] keys = blocks.stream().mapToLong(BlockPos::toLong).toArray();
         final long colorKey = colorSource.toLong();
         final long[] chunkKeys = chunks.stream().mapToLong(c -> ChunkPos.asLong(c.x, c.z)).toArray();
@@ -57,16 +61,40 @@ public final class PathWatcher implements IWorldEventListener {
         add(this.byColorSource, world, new long[] { colorKey }, watcher);
         add(this.byChunk, world, chunkKeys, watcher);
         this.watches.put(watcher, new Watch(world, keys, colorKey, chunkKeys));
+        this.publish();
     }
 
-    public void unwatch(Watcher watcher) {
+    public synchronized void unwatch(Watcher watcher) {
+        if (this.unwatchQuietly(watcher)) {
+            this.publish();
+        }
+    }
+
+    private boolean unwatchQuietly(Watcher watcher) {
         final Watch watch = this.watches.remove(watcher);
         if (watch == null) {
-            return;
+            return false;
         }
         remove(this.byBlock, watch.world, watch.blocks, watcher);
         remove(this.byColorSource, watch.world, new long[] { watch.colorSource }, watcher);
         remove(this.byChunk, watch.world, watch.chunks, watcher);
+        return true;
+    }
+
+    private void publish() {
+        this.blockView = view(this.byBlock);
+        this.colorView = view(this.byColorSource);
+        this.chunkView = view(this.byChunk);
+    }
+
+    private static Map<World, Long2ObjectMap<Watcher[]>> view(Map<World, Long2ObjectMap<Set<Watcher>>> maps) {
+        final Map<World, Long2ObjectMap<Watcher[]>> view = new HashMap<>();
+        maps.forEach((world, map) -> {
+            final Long2ObjectMap<Watcher[]> copy = new Long2ObjectOpenHashMap<>(map.size());
+            map.forEach((key, set) -> copy.put((long) key, set.toArray(new Watcher[0])));
+            view.put(world, copy);
+        });
+        return view;
     }
 
     private static void add(Map<World, Long2ObjectMap<Set<Watcher>>> maps, World world, long[] keys, Watcher watcher) {
@@ -89,9 +117,11 @@ public final class PathWatcher implements IWorldEventListener {
         }
     }
 
-    private static void wakeAll(@Nullable Set<Watcher> watchers) {
+    private static void wakeAll(@Nullable Watcher[] watchers) {
         if (watchers != null) {
-            new ArrayList<>(watchers).forEach(Watcher::wake);
+            for (Watcher watcher : watchers) {
+                watcher.wake();
+            }
         }
     }
 
@@ -103,16 +133,17 @@ public final class PathWatcher implements IWorldEventListener {
     }
 
     @SubscribeEvent
-    public void onWorldUnload(WorldEvent.Unload event) {
+    public synchronized void onWorldUnload(WorldEvent.Unload event) {
         this.byBlock.remove(event.getWorld());
         this.byColorSource.remove(event.getWorld());
         this.byChunk.remove(event.getWorld());
         this.watches.values().removeIf(watch -> watch.world == event.getWorld());
+        this.publish();
     }
 
     @SubscribeEvent
     public void onChunkLoad(ChunkEvent.Load event) {
-        final Long2ObjectMap<Set<Watcher>> worldChunks = this.byChunk.get(event.getWorld());
+        final Long2ObjectMap<Watcher[]> worldChunks = this.chunkView.get(event.getWorld());
         if (worldChunks != null) {
             wakeAll(worldChunks.get(ChunkPos.asLong(event.getChunk().x, event.getChunk().z)));
         }
@@ -120,14 +151,14 @@ public final class PathWatcher implements IWorldEventListener {
 
     @Override
     public void notifyBlockUpdate(World world, BlockPos pos, IBlockState oldState, IBlockState newState, int flags) {
-        final Long2ObjectMap<Set<Watcher>> worldColors = this.byColorSource.get(world);
+        final Long2ObjectMap<Watcher[]> worldColors = this.colorView.get(world);
         if (worldColors != null) {
             wakeAll(worldColors.get(pos.toLong()));
         }
         if (oldState == newState) {
             return;
         }
-        final Long2ObjectMap<Set<Watcher>> worldBlocks = this.byBlock.get(world);
+        final Long2ObjectMap<Watcher[]> worldBlocks = this.blockView.get(world);
         if (worldBlocks != null) {
             wakeAll(worldBlocks.get(pos.toLong()));
         }
