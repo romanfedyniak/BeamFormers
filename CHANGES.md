@@ -8,6 +8,11 @@ All notable ME Beam Formers changes are grouped by the version in which they fir
   Life.
 - Back up the world before installing or updating the mod.
 
+## 1.0.2 - 2026-11-02
+
+- Beam formers keep track of the blocks along their beams safely on a server that ticks parts of the world on
+  several threads at once.
+
 ## 1.0.1 - 2026-10-25
 
 - The bloom pass is kept only while there are beams to draw, instead of for as long as a beam former was ever
