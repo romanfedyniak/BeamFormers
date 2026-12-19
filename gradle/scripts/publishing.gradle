@@ -32,6 +32,20 @@ if (propertyBool('publish_to_maven')) {
     }
 }
 
+// JitPack (jitpack.yml) passes its own coordinates, com.github.romanfedyniak:<repo>:<commit or tag>
+if (System.getenv('ARTIFACT_GROUP_ID')) {
+    publishing {
+        publications {
+            jitpack(MavenPublication) {
+                from components.java
+                groupId = System.getenv('ARTIFACT_GROUP_ID')
+                artifactId = System.getenv('ARTIFACT_ID')
+                version = System.getenv('RELEASE_VERSION')
+            }
+        }
+    }
+}
+
 // Documentation here: https://github.com/Darkhax/CurseForgeGradle
 if (propertyBool('publish_to_curseforge')) {
     assertProperty('curseforge_project_id')

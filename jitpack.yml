@@ -1,0 +1,9 @@
+# JitPack builds a pushed commit or tag on request: com.github.romanfedyniak:<repo>:<commit or tag>.
+# RetroFuturaGradle 2 and CurseForgeGradle run on Java 25.
+jdk:
+  - openjdk25
+before_install:
+  # The version comes from git describe, which refuses a checkout owned by another user
+  - git config --global --add safe.directory '*'
+install:
+  - ARTIFACT_GROUP_ID=$GROUP ARTIFACT_ID=$ARTIFACT RELEASE_VERSION=$VERSION ./gradlew publishToMavenLocal -x test
