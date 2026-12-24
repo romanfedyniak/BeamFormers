@@ -102,7 +102,8 @@ public class TileBeamTower extends TileMounted implements IBeamSource, PathWatch
 
             final IGridNode otherNode = other.getReadyNode();
             link.blocker = blocker(this.world, this.crystal(), other.crystal(), this.pos, target, watched, unloaded);
-            if (otherNode == null || link.blocker != null || !this.getMountedColor().matches(other.getMountedColor())) {
+            if (otherNode == null || link.blocker != null || !this.isColorKnown() || !other.isColorKnown()
+                    || !this.getMountedColor().matches(other.getMountedColor())) {
                 changed |= this.drop(link, other);
                 continue;
             }
@@ -136,6 +137,9 @@ public class TileBeamTower extends TileMounted implements IBeamSource, PathWatch
             }
         }
 
+        if (!this.isColorKnown()) {
+            unloaded.add(new ChunkPos(this.getColorSource()));
+        }
         PathWatcher.INSTANCE.watch(this, this.world, watched, this.getColorSource(), unloaded);
         if (active != this.active) {
             this.active = active;
@@ -327,7 +331,8 @@ public class TileBeamTower extends TileMounted implements IBeamSource, PathWatch
         if (!this.hidden && this.getProxy().isPowered()) {
             for (Map.Entry<BlockPos, Link> entry : this.links.entrySet()) {
                 final Link link = entry.getValue();
-                final TileEntity te = link.owner && link.connection != null ? this.world.getTileEntity(entry.getKey()) : null;
+                final TileEntity te = link.owner && link.connection != null && this.world.isBlockLoaded(entry.getKey())
+                        ? this.world.getTileEntity(entry.getKey()) : null;
                 if (te instanceof TileBeamTower && !((TileBeamTower) te).hidden) {
                     ends.add(((TileBeamTower) te).crystal());
                     colors.add(link.color);

@@ -146,8 +146,13 @@ public abstract class TileMounted extends AENetworkTile implements IGridTickable
         return this.pos.offset(this.getForward().getOpposite());
     }
 
+    /** Not while the block behind the base is in an unloaded chunk: a look along the beam must not load it. */
+    public boolean isColorKnown() {
+        return this.world.isBlockLoaded(this.getColorSource());
+    }
+
     public AEColor getMountedColor() {
-        final TileEntity te = this.world.getTileEntity(this.getColorSource());
+        final TileEntity te = this.isColorKnown() ? this.world.getTileEntity(this.getColorSource()) : null;
         return te instanceof IPartHost ? ((IPartHost) te).getColor() : AEColor.TRANSPARENT;
     }
 

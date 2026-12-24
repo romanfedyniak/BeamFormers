@@ -1,7 +1,6 @@
 package com.beamformers.former;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -107,7 +106,7 @@ public final class BeamEnd implements IBeamSource, PathWatcher.Watcher {
         final World world = this.former.getFormerWorld();
         final EnumFacing facing = this.former.getFacing();
         final List<BlockPos> watched = new ArrayList<>();
-        ChunkPos unloaded = null;
+        final List<ChunkPos> unloaded = new ArrayList<>(1);
         BeamEnd found = null;
         BlockPos blocker = null;
 
@@ -115,7 +114,7 @@ public final class BeamEnd implements IBeamSource, PathWatcher.Watcher {
         for (int i = 0; i < BeamFormersConfig.formerRange; i++) {
             pos = pos.offset(facing);
             if (!world.isBlockLoaded(pos)) {
-                unloaded = new ChunkPos(pos);
+                unloaded.add(new ChunkPos(pos));
                 break;
             }
             watched.add(pos);
@@ -129,11 +128,15 @@ public final class BeamEnd implements IBeamSource, PathWatcher.Watcher {
             }
         }
         this.blocker = blocker;
-        PathWatcher.INSTANCE.watch(this, world, watched, this.former.getColorSource(),
-                unloaded == null ? Collections.emptyList() : Collections.singletonList(unloaded));
+        final boolean colorKnown = this.isColorKnown();
+        if (!colorKnown) {
+            unloaded.add(new ChunkPos(this.former.getColorSource()));
+        }
+        PathWatcher.INSTANCE.watch(this, world, watched, this.former.getColorSource(), unloaded);
 
         final IGridNode otherNode = found == null ? null : found.former.getFormerNode();
         if (otherNode == null || found.partner != null && found.partner != this
+                || !colorKnown || !found.isColorKnown()
                 || !this.former.getFormerColor().matches(found.former.getFormerColor())) {
             this.disconnect();
             return;
@@ -218,6 +221,11 @@ public final class BeamEnd implements IBeamSource, PathWatcher.Watcher {
         this.disconnect();
         this.clientLength = 0;
         BeamRegistry.remove(this);
+    }
+
+    /** Not while the block the colour comes from is in an unloaded chunk: a look along the beam must not load it. */
+    private boolean isColorKnown() {
+        return this.former.getFormerWorld().isBlockLoaded(this.former.getColorSource());
     }
 
     private AEColor beamColor() {
