@@ -8,6 +8,15 @@ All notable ME Beam Formers changes are grouped by the version in which they fir
   Life.
 - Back up the world before installing or updating the mod.
 
+## Unreleased
+
+- Linking and unlinking beam towers with a memory card asks the Security Station of both networks for the right to build.
+- A dense beam former or a beam tower at the edge of a chunk no longer loads the chunk behind it. While the block it
+  stands on is not loaded, its beam is off.
+- A block changed on a beam's path no longer touches the network from the thread that changed it, on a server that ticks
+  parts of the world on several threads at once.
+- Many beam formers loading together no longer copy the list of every beam on the server each.
+
 ## 1.0.2 - 2026-11-02
 
 - Beam formers keep track of the blocks along their beams safely on a server that ticks parts of the world on
