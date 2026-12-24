@@ -42,7 +42,7 @@ public class BlockBeamTower extends BlockMounted {
             card.setMemoryCardContents(held, this.getTranslationKey(), tile.cardData());
             player.sendStatusMessage(new TextComponentTranslation("chat.beamformers.tower_stored"), true);
         } else if (this.getTranslationKey().equals(card.getSettingsName(held))) {
-            player.sendStatusMessage(tile.toggleLink(card.getData(held)), true);
+            player.sendStatusMessage(tile.toggleLink(card.getData(held), player), true);
         } else {
             player.sendStatusMessage(new TextComponentTranslation("chat.beamformers.tower_no_card"), true);
         }

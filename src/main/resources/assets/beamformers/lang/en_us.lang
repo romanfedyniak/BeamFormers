@@ -13,6 +13,7 @@ chat.beamformers.tower_missing=The stored tower cannot be found
 chat.beamformers.tower_too_far=Too far: towers link at most %s blocks apart
 chat.beamformers.tower_full=A tower holds at most %s links
 chat.beamformers.tower_no_card=Store a tower on the memory card first: Shift + right-click a tower with it
+chat.beamformers.tower_not_allowed=You are not allowed to change the network of one of the towers
 top.beamformers.partner=Linked to
 top.beamformers.blocks=blocks
 top.beamformers.channels=Channels:

@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
@@ -27,10 +28,12 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 
 import appeng.api.AEApi;
+import appeng.api.config.SecurityPermissions;
 import appeng.api.exceptions.FailedConnectionException;
 import appeng.api.networking.IGridConnection;
 import appeng.api.networking.IGridNode;
 import appeng.api.util.AEColor;
+import appeng.me.GridAccessException;
 import appeng.me.GridNode;
 
 import com.beamformers.BeamFormers;
@@ -240,7 +243,7 @@ public class TileBeamTower extends TileMounted implements IBeamSource, PathWatch
     }
 
     /** Links this tower to the one a memory card holds, or unlinks the two; says how it went. */
-    public ITextComponent toggleLink(NBTTagCompound card) {
+    public ITextComponent toggleLink(NBTTagCompound card, EntityPlayer player) {
         final BlockPos target = BlockPos.fromLong(card.getLong("tower"));
         if (card.getInteger("dim") != this.world.provider.getDimension()) {
             return new TextComponentTranslation("chat.beamformers.tower_other_dimension");
@@ -253,6 +256,9 @@ public class TileBeamTower extends TileMounted implements IBeamSource, PathWatch
             return new TextComponentTranslation("chat.beamformers.tower_missing");
         }
         final TileBeamTower other = (TileBeamTower) te;
+        if (!this.canBeChangedBy(player) || !other.canBeChangedBy(player)) {
+            return new TextComponentTranslation("chat.beamformers.tower_not_allowed");
+        }
 
         final Link link = this.links.get(target);
         if (link != null) {
@@ -274,6 +280,14 @@ public class TileBeamTower extends TileMounted implements IBeamSource, PathWatch
         other.links.put(this.pos, new Link());
         this.linksChanged(other);
         return new TextComponentTranslation("chat.beamformers.tower_linked");
+    }
+
+    private boolean canBeChangedBy(EntityPlayer player) {
+        try {
+            return this.getProxy().getSecurity().hasPermission(player, SecurityPermissions.BUILD);
+        } catch (GridAccessException e) {
+            return true;
+        }
     }
 
     private void linksChanged(TileBeamTower other) {

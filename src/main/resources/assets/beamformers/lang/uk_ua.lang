@@ -13,6 +13,7 @@ chat.beamformers.tower_missing=Записаної вежі не знайдено
 chat.beamformers.tower_too_far=Задалеко: вежі з'єднуються на відстані до %s блоків
 chat.beamformers.tower_full=Вежа тримає щонайбільше %s з'єднань
 chat.beamformers.tower_no_card=Спершу запишіть вежу на картку: Shift + ПКМ карткою по вежі
+chat.beamformers.tower_not_allowed=Вам не дозволено змінювати мережу однієї з веж
 top.beamformers.partner=З'єднано з
 top.beamformers.blocks=блоків
 top.beamformers.channels=Канали:
