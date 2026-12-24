@@ -8,7 +8,7 @@ All notable ME Beam Formers changes are grouped by the version in which they fir
   Life.
 - Back up the world before installing or updating the mod.
 
-## Unreleased
+## 1.0.3 - 2026-12-24
 
 - Linking and unlinking beam towers with a memory card asks the Security Station of both networks for the right to build.
 - A dense beam former or a beam tower at the edge of a chunk no longer loads the chunk behind it. While the block it
